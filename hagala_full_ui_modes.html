@@ -1,0 +1,628 @@
+
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font-sans); }
+  .tabs-bar {
+    display: flex; gap: 8px; padding: 0 0 20px 0; direction: rtl;
+  }
+  .tab-btn {
+    padding: 8px 18px; font-size: 13px; font-weight: 500; border-radius: 20px;
+    cursor: pointer; border: 0.5px solid var(--color-border-secondary);
+    background: var(--color-background-primary); color: var(--color-text-secondary);
+    transition: all 0.18s;
+  }
+  .tab-btn.active {
+    background: #1a1a2e; color: #e0e7ff; border-color: #1a1a2e;
+  }
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* App chrome */
+  .app-frame {
+    border: 0.5px solid var(--color-border-tertiary);
+    border-radius: var(--border-radius-lg);
+    overflow: hidden;
+    background: var(--color-background-primary);
+  }
+  /* Top bar */
+  .top-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 18px; background: #0f0f1a;
+    border-bottom: 0.5px solid rgba(255,255,255,0.08);
+    direction: rtl;
+  }
+  .top-bar-title {
+    display: flex; align-items: center; gap: 10px;
+  }
+  .app-logo {
+    font-size: 15px; font-weight: 500; color: #e0e7ff; letter-spacing: -0.3px;
+  }
+  .badge-mvp {
+    font-size: 10px; padding: 2px 8px; border-radius: 10px;
+    background: #6366f1; color: #fff; font-weight: 500;
+  }
+  .top-bar-actions {
+    display: flex; gap: 6px; align-items: center;
+  }
+  .tb-btn {
+    padding: 5px 12px; font-size: 12px; border-radius: 6px;
+    border: 0.5px solid rgba(255,255,255,0.15); color: rgba(255,255,255,0.65);
+    background: transparent; cursor: pointer;
+    display: flex; align-items: center; gap: 5px;
+  }
+  .tb-btn i { font-size: 14px; }
+
+  /* Mode strip */
+  .mode-strip {
+    display: flex; align-items: center; gap: 0;
+    background: #f6f5f0; border-bottom: 0.5px solid var(--color-border-tertiary);
+    direction: rtl; padding: 0 16px;
+  }
+  .mode-tab {
+    padding: 10px 16px; font-size: 13px; color: var(--color-text-secondary);
+    cursor: pointer; border-bottom: 2px solid transparent; font-weight: 400;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .mode-tab.on {
+    color: #4f46e5; border-bottom-color: #4f46e5; font-weight: 500;
+  }
+  .mode-tab i { font-size: 15px; }
+
+  /* Split body */
+  .split-body {
+    display: grid; grid-template-columns: 1fr 1fr;
+    min-height: 520px; direction: rtl;
+  }
+  .pane-right {
+    border-left: 0.5px solid var(--color-border-tertiary);
+    display: flex; flex-direction: column;
+  }
+  .pane-left {
+    display: flex; flex-direction: column;
+  }
+  .pane-header {
+    padding: 10px 16px; font-size: 12px; font-weight: 500;
+    color: var(--color-text-tertiary); letter-spacing: 0.5px;
+    border-bottom: 0.5px solid var(--color-border-tertiary);
+    background: var(--color-background-secondary);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .pane-header i { font-size: 14px; }
+  .pane-body { flex: 1; padding: 16px; overflow: hidden; }
+
+  /* ===== MODE 1: SHORT QUESTION ===== */
+  .question-input-area {
+    display: flex; flex-direction: column; gap: 12px; height: 100%;
+  }
+  .q-label {
+    font-size: 12px; color: var(--color-text-tertiary); font-weight: 500; letter-spacing: 0.4px;
+  }
+  .q-textarea {
+    flex: 1; border: 0.5px solid var(--color-border-secondary);
+    border-radius: var(--border-radius-md); padding: 12px 14px;
+    font-size: 14px; line-height: 1.6; resize: none;
+    color: var(--color-text-primary); background: var(--color-background-primary);
+    direction: rtl; min-height: 120px;
+  }
+  .q-textarea:focus { outline: none; border-color: #6366f1; }
+  .q-actions { display: flex; align-items: center; gap: 8px; }
+  .rec-btn {
+    display: flex; align-items: center; gap: 7px;
+    padding: 9px 16px; border-radius: 8px; font-size: 13px; font-weight: 500;
+    border: 0.5px solid var(--color-border-secondary); cursor: pointer;
+    background: var(--color-background-primary); color: var(--color-text-primary);
+    transition: all 0.15s;
+  }
+  .rec-btn.recording {
+    background: #fef2f2; border-color: #ef4444; color: #dc2626;
+  }
+  .rec-pulse {
+    width: 8px; height: 8px; border-radius: 50%; background: #ef4444;
+    animation: pulse 1.2s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+  .send-btn {
+    flex: 1; padding: 9px 16px; border-radius: 8px; font-size: 13px; font-weight: 500;
+    background: #1a1a2e; color: #e0e7ff; border: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .send-btn i { font-size: 14px; }
+
+  /* Recording state overlay */
+  .rec-overlay {
+    margin-top: 8px; padding: 12px 14px; border-radius: 8px;
+    background: #fef2f2; border: 0.5px solid #fca5a5;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .rec-wave { display: flex; align-items: center; gap: 2px; }
+  .rec-wave span {
+    display: block; width: 3px; background: #ef4444; border-radius: 2px;
+    animation: wave 0.8s infinite ease-in-out;
+  }
+  .rec-wave span:nth-child(1){height:10px;animation-delay:0s}
+  .rec-wave span:nth-child(2){height:18px;animation-delay:0.1s}
+  .rec-wave span:nth-child(3){height:14px;animation-delay:0.2s}
+  .rec-wave span:nth-child(4){height:20px;animation-delay:0.3s}
+  .rec-wave span:nth-child(5){height:12px;animation-delay:0.15s}
+  .rec-wave span:nth-child(6){height:8px;animation-delay:0.05s}
+  @keyframes wave { 0%,100%{transform:scaleY(1)} 50%{transform:scaleY(0.4)} }
+  .rec-time { font-size: 13px; color: #dc2626; font-weight: 500; min-width: 36px; }
+  .rec-hint { font-size: 12px; color: #b91c1c; }
+
+  /* Right pane – analysis */
+  .punchline-box {
+    background: linear-gradient(135deg, #eef2ff 0%, #f0fdf4 100%);
+    border: 0.5px solid #c7d2fe; border-radius: 8px; padding: 14px 16px;
+    margin-bottom: 14px; direction: rtl;
+  }
+  .punchline-label { font-size: 11px; color: #6366f1; font-weight: 500; letter-spacing: 0.5px; margin-bottom: 6px; }
+  .punchline-text { font-size: 15px; font-weight: 500; color: #1e1b4b; line-height: 1.5; }
+
+  .tactic-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 500;
+    margin-bottom: 10px;
+  }
+  .tactic-pill.danger { background: #fef2f2; color: #dc2626; border: 0.5px solid #fca5a5; }
+  .tactic-pill i { font-size: 13px; }
+
+  .analysis-section { margin-bottom: 14px; }
+  .analysis-label { font-size: 11px; font-weight: 500; color: var(--color-text-tertiary); letter-spacing: 0.4px; margin-bottom: 6px; }
+  .analysis-text { font-size: 13px; color: var(--color-text-secondary); line-height: 1.65; direction: rtl; }
+  .analysis-text strong { color: var(--color-text-primary); }
+
+  .sources-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+  .source-tag {
+    padding: 3px 9px; border-radius: 6px; font-size: 11px;
+    background: var(--color-background-secondary); color: var(--color-text-secondary);
+    border: 0.5px solid var(--color-border-tertiary);
+  }
+
+  /* Follow-up chat */
+  .followup-bar {
+    border-top: 0.5px solid var(--color-border-tertiary);
+    padding: 10px 14px; display: flex; align-items: center; gap: 8px; direction: rtl;
+  }
+  .followup-input {
+    flex: 1; border: 0.5px solid var(--color-border-secondary); border-radius: 20px;
+    padding: 7px 14px; font-size: 13px; background: var(--color-background-secondary);
+    color: var(--color-text-primary); direction: rtl;
+  }
+  .followup-input:focus { outline: none; border-color: #6366f1; }
+  .followup-send {
+    width: 32px; height: 32px; border-radius: 50%; background: #1a1a2e; border: none;
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+    color: #e0e7ff; font-size: 14px;
+  }
+
+  /* ===== MODE 2: YOUTUBE ===== */
+  .yt-input-wrap { display: flex; flex-direction: column; gap: 14px; }
+  .yt-url-row {
+    display: flex; align-items: center; gap: 8px;
+    border: 0.5px solid var(--color-border-secondary);
+    border-radius: 8px; padding: 10px 14px; background: var(--color-background-primary);
+  }
+  .yt-url-row i { font-size: 20px; color: #ef4444; }
+  .yt-url-input {
+    flex: 1; border: none; background: transparent;
+    font-size: 13px; color: var(--color-text-primary); direction: ltr; text-align: left;
+  }
+  .yt-url-input:focus { outline: none; }
+  .yt-fetch-btn {
+    padding: 7px 14px; border-radius: 6px; font-size: 12px; font-weight: 500;
+    background: #ef4444; color: #fff; border: none; cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .yt-transcript-preview {
+    border: 0.5px solid var(--color-border-tertiary);
+    border-radius: 8px; overflow: hidden;
+  }
+  .yt-transcript-header {
+    padding: 8px 14px; background: var(--color-background-secondary);
+    border-bottom: 0.5px solid var(--color-border-tertiary);
+    display: flex; align-items: center; justify-content: space-between;
+    direction: rtl;
+  }
+  .yt-transcript-header span { font-size: 12px; color: var(--color-text-secondary); font-weight: 500; }
+  .yt-segment {
+    padding: 10px 14px; direction: rtl; cursor: pointer;
+    border-bottom: 0.5px solid var(--color-border-tertiary); transition: background 0.12s;
+  }
+  .yt-segment:last-child { border-bottom: none; }
+  .yt-segment:hover { background: var(--color-background-secondary); }
+  .yt-segment.highlighted { background: #fef9c3; border-right: 3px solid #eab308; }
+  .yt-seg-time { font-size: 10px; color: var(--color-text-tertiary); font-weight: 500; margin-bottom: 3px; }
+  .yt-seg-text { font-size: 13px; color: var(--color-text-primary); line-height: 1.5; }
+  .yt-seg-badge {
+    display: inline-block; margin-top: 4px; padding: 2px 7px; border-radius: 10px;
+    font-size: 11px; background: #fef2f2; color: #dc2626; border: 0.5px solid #fca5a5;
+    font-weight: 500;
+  }
+
+  .yt-analyze-btn {
+    width: 100%; padding: 10px; border-radius: 8px; font-size: 13px; font-weight: 500;
+    background: #1a1a2e; color: #e0e7ff; border: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 7px;
+  }
+
+  /* ===== MODE 3: TEXT PASTE ===== */
+  .paste-area {
+    position: relative; flex: 1; min-height: 0;
+  }
+  .paste-textarea {
+    width: 100%; height: 320px; border: 0.5px solid var(--color-border-secondary);
+    border-radius: 8px; padding: 14px; font-size: 13px; line-height: 1.7;
+    color: var(--color-text-primary); background: var(--color-background-primary);
+    direction: rtl; resize: none;
+  }
+  .paste-textarea:focus { outline: none; border-color: #6366f1; }
+  .paste-stats {
+    display: flex; gap: 12px; margin-top: 8px; direction: rtl;
+  }
+  .paste-stat { font-size: 11px; color: var(--color-text-tertiary); }
+  .paste-stat span { font-weight: 500; color: var(--color-text-secondary); }
+
+  .chunk-list { display: flex; flex-direction: column; gap: 0; }
+  .chunk-item {
+    padding: 10px 14px; border-bottom: 0.5px solid var(--color-border-tertiary);
+    direction: rtl; cursor: pointer; transition: background 0.12s;
+    display: flex; align-items: flex-start; gap: 10px;
+  }
+  .chunk-item:hover { background: var(--color-background-secondary); }
+  .chunk-item.active { background: #fef9c3; border-right: 3px solid #eab308; }
+  .chunk-num {
+    width: 20px; height: 20px; border-radius: 50%;
+    background: var(--color-background-secondary); border: 0.5px solid var(--color-border-secondary);
+    font-size: 10px; font-weight: 500; display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; margin-top: 2px; color: var(--color-text-secondary);
+  }
+  .chunk-item.active .chunk-num { background: #eab308; color: #fff; border-color: #eab308; }
+  .chunk-preview { font-size: 13px; color: var(--color-text-secondary); line-height: 1.5; }
+  .chunk-badge {
+    display: inline-block; margin-top: 5px; padding: 2px 7px; border-radius: 10px;
+    font-size: 11px; font-weight: 500;
+  }
+  .chunk-badge.warn { background: #fef2f2; color: #dc2626; }
+  .chunk-badge.ok { background: #f0fdf4; color: #16a34a; }
+  .chunk-badge.neutral { background: var(--color-background-secondary); color: var(--color-text-tertiary); }
+
+  /* divider label */
+  .mode-label-tag {
+    display: flex; align-items: center; gap: 8px; margin-bottom: 16px; direction: rtl;
+  }
+  .mode-label-tag .label-text {
+    font-size: 11px; font-weight: 500; color: var(--color-text-tertiary); letter-spacing: 0.5px;
+    white-space: nowrap;
+  }
+  .mode-label-tag .label-line {
+    flex: 1; height: 0.5px; background: var(--color-border-tertiary);
+  }
+</style>
+
+<h2 class="sr-only">עיצוב ממשק העגלה המלאה — שלושה מצבי קלט</h2>
+
+<div class="tabs-bar">
+  <button class="tab-btn active" onclick="showPanel('q')">🎤 שאלה קצרה</button>
+  <button class="tab-btn" onclick="showPanel('yt')">▶ YouTube</button>
+  <button class="tab-btn" onclick="showPanel('txt')">📄 הדבקת קטע</button>
+</div>
+
+<!-- ===== PANEL 1: SHORT QUESTION ===== -->
+<div id="panel-q" class="panel active">
+  <div class="mode-label-tag">
+    <span class="label-text">מצב שאלה קצרה — כולל הקלטת קול</span>
+    <div class="label-line"></div>
+  </div>
+  <div class="app-frame">
+    <div class="top-bar">
+      <div class="top-bar-title">
+        <span class="app-logo">🧬 העגלה המלאה</span>
+        <span class="badge-mvp">Desktop MVP</span>
+      </div>
+      <div class="top-bar-actions">
+        <button class="tb-btn"><i class="ti ti-book-2" aria-hidden="true"></i> מילון מושגים</button>
+        <button class="tb-btn"><i class="ti ti-help-circle" aria-hidden="true"></i> שאלה מהירה</button>
+        <button class="tb-btn"><i class="ti ti-file-export" aria-hidden="true"></i> PDF יצוא</button>
+      </div>
+    </div>
+    <div class="mode-strip">
+      <div class="mode-tab on"><i class="ti ti-message-question" aria-hidden="true"></i> שאלה קצרה</div>
+      <div class="mode-tab"><i class="ti ti-brand-youtube" aria-hidden="true"></i> YouTube</div>
+      <div class="mode-tab"><i class="ti ti-clipboard-text" aria-hidden="true"></i> הדבקת טקסט</div>
+    </div>
+    <div class="split-body">
+      <!-- right = input -->
+      <div class="pane-right">
+        <div class="pane-header">
+          <span>הזן שאלה</span>
+          <i class="ti ti-edit" aria-hidden="true"></i>
+        </div>
+        <div class="pane-body">
+          <div class="question-input-area">
+            <div class="q-label">שאלתך / CLAIM</div>
+            <textarea class="q-textarea" placeholder="הקלד שאלה, טענה, או ציטוט לבדיקה...&#10;&#10;לדוגמה: &#34;העין היא מבנה מורכב מדי כדי להתפתח בהדרגה&#34;">אבל מה לגבי השעון של פיילי? אם כורמניות כה מורכבת דורשת מעצב, כנ&#34;ל לגבי תאים.</textarea>
+            <div id="rec-indicator" class="rec-overlay" style="display:none">
+              <div class="rec-wave">
+                <span></span><span></span><span></span><span></span><span></span><span></span>
+              </div>
+              <span class="rec-time" id="rec-timer">0:03</span>
+              <span class="rec-hint">מקליט... לחץ שוב לעצירה</span>
+            </div>
+            <div class="q-actions">
+              <button class="rec-btn" id="rec-btn" onclick="toggleRec()">
+                <i class="ti ti-microphone" aria-hidden="true"></i> הקלט שאלה
+              </button>
+              <button class="send-btn">
+                <i class="ti ti-send" aria-hidden="true"></i> שלח לניתוח
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- left = analysis -->
+      <div class="pane-left">
+        <div class="pane-header">
+          <span>ניתוח ומענה</span>
+          <i class="ti ti-chart-dots" aria-hidden="true"></i>
+        </div>
+        <div class="pane-body" style="overflow-y:auto; max-height:420px;">
+          <div class="punchline-box">
+            <div class="punchline-label">PUNCH LINE</div>
+            <div class="punchline-text">הטיעון מתבסס על אנלוגיה שגויה — מבנים ביולוגיים אינם "מיוצרים" ולכן ההשוואה לשעון קורסת מעצמה.</div>
+          </div>
+          <span class="tactic-pill danger"><i class="ti ti-alert-triangle" aria-hidden="true"></i> כשל: איש הקש + ציטוט כרייה</span>
+          <div class="analysis-section">
+            <div class="analysis-label">הפרכה מדעית</div>
+            <div class="analysis-text">פיילי השווה עין לשעון, אולם ב-1994 הראו <strong>Nilsson & Pelger</strong> שעין פשוטה מסוגלת להגיע למבנה מלא תוך כ-400,000 דורות. המורכבות הביולוגית אינה ראיה לתכנון — היא תוצר של ברירה טבעית.</div>
+          </div>
+          <div class="analysis-section">
+            <div class="analysis-label">מקורות</div>
+            <div class="sources-row">
+              <span class="source-tag">Nilsson & Pelger 1994</span>
+              <span class="source-tag">מכון דוידסון</span>
+              <span class="source-tag">Dawkins 1996</span>
+            </div>
+          </div>
+        </div>
+        <div class="followup-bar">
+          <input class="followup-input" placeholder="שאל המשך..." />
+          <button class="followup-send"><i class="ti ti-send" aria-hidden="true"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== PANEL 2: YOUTUBE ===== -->
+<div id="panel-yt" class="panel">
+  <div class="mode-label-tag">
+    <span class="label-text">מצב YouTube — שליפת תמלול וניתוח</span>
+    <div class="label-line"></div>
+  </div>
+  <div class="app-frame">
+    <div class="top-bar">
+      <div class="top-bar-title">
+        <span class="app-logo">🧬 העגלה המלאה</span>
+        <span class="badge-mvp">Desktop MVP</span>
+      </div>
+      <div class="top-bar-actions">
+        <button class="tb-btn"><i class="ti ti-book-2" aria-hidden="true"></i> מילון מושגים</button>
+        <button class="tb-btn"><i class="ti ti-file-export" aria-hidden="true"></i> PDF יצוא</button>
+      </div>
+    </div>
+    <div class="mode-strip">
+      <div class="mode-tab"><i class="ti ti-message-question" aria-hidden="true"></i> שאלה קצרה</div>
+      <div class="mode-tab on"><i class="ti ti-brand-youtube" aria-hidden="true"></i> YouTube</div>
+      <div class="mode-tab"><i class="ti ti-clipboard-text" aria-hidden="true"></i> הדבקת טקסט</div>
+    </div>
+    <div class="split-body">
+      <div class="pane-right">
+        <div class="pane-header">
+          <span>קישור YouTube</span>
+          <i class="ti ti-brand-youtube" aria-hidden="true"></i>
+        </div>
+        <div class="pane-body" style="display:flex;flex-direction:column;gap:14px;">
+          <div class="yt-input-wrap">
+            <div class="yt-url-row">
+              <i class="ti ti-brand-youtube" aria-hidden="true"></i>
+              <input class="yt-url-input" value="https://www.youtube.com/watch?v=ABcDE12345" />
+              <button class="yt-fetch-btn">שלוף תמלול</button>
+            </div>
+          </div>
+          <div class="yt-transcript-preview">
+            <div class="yt-transcript-header">
+              <span>תמלול — 6:24 דקות</span>
+              <span style="font-size:11px;color:#6366f1;">3 טענות זוהו</span>
+            </div>
+            <div class="yt-segment">
+              <div class="yt-seg-time">0:00 – 0:45</div>
+              <div class="yt-seg-text">ברוכים הבאים. היום נדבר על כך שתורת האבולוציה היא בסך הכל "תיאוריה"...</div>
+            </div>
+            <div class="yt-segment highlighted">
+              <div class="yt-seg-time">1:12 – 2:05</div>
+              <div class="yt-seg-text">המורכבות הבלתי פריקה של הקנצ'ל — 40 חלקים שחייבים לעבוד ביחד — מוכיחה שזה לא יכול להתפתח.</div>
+              <span class="yt-seg-badge">⚠ זוהה: מורכבות בלתי פריקה</span>
+            </div>
+            <div class="yt-segment">
+              <div class="yt-seg-time">2:18 – 3:10</div>
+              <div class="yt-seg-text">דוקינס עצמו הודה שאין הוכחות מוצקות לאבולוציה...</div>
+              <span class="yt-seg-badge">⚠ ציטוט כרייה</span>
+            </div>
+            <div class="yt-segment">
+              <div class="yt-seg-time">4:30 – 5:00</div>
+              <div class="yt-seg-text">לסיכום, המדע של היום תומך בבריאה ולא באבולוציה...</div>
+            </div>
+          </div>
+          <button class="yt-analyze-btn">
+            <i class="ti ti-chart-dots" aria-hidden="true"></i> נתח את כל הסרטון
+          </button>
+        </div>
+      </div>
+      <div class="pane-left">
+        <div class="pane-header">
+          <span>ניתוח — קטע מודגש</span>
+          <i class="ti ti-chart-dots" aria-hidden="true"></i>
+        </div>
+        <div class="pane-body" style="overflow-y:auto;max-height:420px;">
+          <div class="punchline-box">
+            <div class="punchline-label">PUNCH LINE — 1:12</div>
+            <div class="punchline-text">הקנצ'ל הוא דוגמה קלאסית ל"מורכבות בלתי פריקה" — טיעון שנסתר כבר בשנות ה-2000.</div>
+          </div>
+          <span class="tactic-pill danger"><i class="ti ti-alert-triangle" aria-hidden="true"></i> כשל: מורכבות בלתי פריקה (Behe)</span>
+          <div class="analysis-section">
+            <div class="analysis-label">הפרכה</div>
+            <div class="analysis-text">מחקרי <strong>Pallen & Moxon (2006)</strong> הראו שחלקים מהקנצ'ל קיימים כרכיבי הפרשה עצמאיים, ומרי למטענת ה"בלתי פריק". הביולוגיה האבולוציונית מכירה תהליכי Co-option נרחבים.</div>
+          </div>
+          <div class="analysis-section">
+            <div class="analysis-label">מקורות</div>
+            <div class="sources-row">
+              <span class="source-tag">Pallen & Moxon 2006</span>
+              <span class="source-tag">Miller 1999</span>
+              <span class="source-tag">Matzke 2003</span>
+            </div>
+          </div>
+        </div>
+        <div class="followup-bar">
+          <input class="followup-input" placeholder="שאל על קטע זה..." />
+          <button class="followup-send"><i class="ti ti-send" aria-hidden="true"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== PANEL 3: TEXT PASTE ===== -->
+<div id="panel-txt" class="panel">
+  <div class="mode-label-tag">
+    <span class="label-text">מצב הדבקת קטע — chunking וסימון</span>
+    <div class="label-line"></div>
+  </div>
+  <div class="app-frame">
+    <div class="top-bar">
+      <div class="top-bar-title">
+        <span class="app-logo">🧬 העגלה המלאה</span>
+        <span class="badge-mvp">Desktop MVP</span>
+      </div>
+      <div class="top-bar-actions">
+        <button class="tb-btn"><i class="ti ti-book-2" aria-hidden="true"></i> מילון מושגים</button>
+        <button class="tb-btn"><i class="ti ti-file-export" aria-hidden="true"></i> PDF יצוא</button>
+      </div>
+    </div>
+    <div class="mode-strip">
+      <div class="mode-tab"><i class="ti ti-message-question" aria-hidden="true"></i> שאלה קצרה</div>
+      <div class="mode-tab"><i class="ti ti-brand-youtube" aria-hidden="true"></i> YouTube</div>
+      <div class="mode-tab on"><i class="ti ti-clipboard-text" aria-hidden="true"></i> הדבקת טקסט</div>
+    </div>
+    <div class="split-body">
+      <div class="pane-right">
+        <div class="pane-header">
+          <span>הדבק טקסט</span>
+          <i class="ti ti-clipboard-text" aria-hidden="true"></i>
+        </div>
+        <div class="pane-body" style="display:flex;flex-direction:column;gap:10px;">
+          <textarea class="paste-textarea">המורכבות הבלתי פריקה של תאי הדם הלבנים מוכיחה שאין אפשרות לאבולוציה ספונטנית.
+
+אין מעברים בין מינים במאובנים. אף פעם לא נמצאה עצמות של "חצי ציפור חצי זוחל" — כי זה לא קיים.
+
+המדע עצמו אומר שלא ידוע מאיפה הגיע ה-DNA הראשון. אביוגנזה לא הוכחה, אז האבולוציה נופלת.</textarea>
+          <div class="paste-stats">
+            <div class="paste-stat">פסקאות: <span>3</span></div>
+            <div class="paste-stat">מילים: <span>68</span></div>
+            <div class="paste-stat">כשלים שזוהו: <span style="color:#dc2626;font-weight:500;">3</span></div>
+          </div>
+          <button class="yt-analyze-btn" style="margin-top:4px;">
+            <i class="ti ti-chart-dots" aria-hidden="true"></i> נתח את כל הטקסט
+          </button>
+        </div>
+      </div>
+      <div class="pane-left">
+        <div class="pane-header">
+          <span>פסקאות — לחץ לניתוח</span>
+          <i class="ti ti-list-check" aria-hidden="true"></i>
+        </div>
+        <div class="pane-body" style="padding:0;overflow-y:auto;max-height:460px;">
+          <div class="chunk-list">
+            <div class="chunk-item active" onclick="selectChunk(0)">
+              <div class="chunk-num">1</div>
+              <div>
+                <div class="chunk-preview">המורכבות הבלתי פריקה של תאי הדם הלבנים מוכיחה שאין אפשרות לאבולוציה...</div>
+                <span class="chunk-badge warn">⚠ מורכבות בלתי פריקה</span>
+              </div>
+            </div>
+            <div class="chunk-item" onclick="selectChunk(1)">
+              <div class="chunk-num">2</div>
+              <div>
+                <div class="chunk-preview">אין מעברים בין מינים במאובנים. אף פעם לא נמצאה עצמות של "חצי ציפור חצי זוחל"...</div>
+                <span class="chunk-badge warn">⚠ ציפור-זוחל (Strawman)</span>
+              </div>
+            </div>
+            <div class="chunk-item" onclick="selectChunk(2)">
+              <div class="chunk-num">3</div>
+              <div>
+                <div class="chunk-preview">המדע עצמו אומר שלא ידוע מאיפה הגיע ה-DNA הראשון...</div>
+                <span class="chunk-badge warn">⚠ ערבוב תחומים</span>
+              </div>
+            </div>
+          </div>
+          <!-- analysis for selected chunk -->
+          <div style="border-top:0.5px solid var(--color-border-tertiary);padding:14px;">
+            <div class="punchline-box">
+              <div class="punchline-label">PUNCH LINE — פסקה 1</div>
+              <div class="punchline-text">הטיעון מתבלבל בין מורכבות ביולוגית לבין עדות לתכנון — תהליכי Co-option מסבירים את ההתפתחות.</div>
+            </div>
+            <div class="analysis-section" style="margin-top:10px;">
+              <div class="analysis-label">הפרכה</div>
+              <div class="analysis-text">תאי הדם הלבנים, כמו מערכת ה-complement, התפתחו בהדרגה דרך כפילות גנים. <strong>Müller & Wagner (1991)</strong> הראו כי רכיבים מורכבים נוצרים לרוב על ידי שימוש חוזר בחלקים קיימים.</div>
+            </div>
+          </div>
+        </div>
+        <div class="followup-bar">
+          <input class="followup-input" placeholder="שאל על פסקה זו..." />
+          <button class="followup-send"><i class="ti ti-send" aria-hidden="true"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function showPanel(id) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('panel-' + id).classList.add('active');
+  event.currentTarget.classList.add('active');
+}
+
+let recActive = false, recInterval = null, recSec = 0;
+function toggleRec() {
+  const btn = document.getElementById('rec-btn');
+  const overlay = document.getElementById('rec-indicator');
+  const timer = document.getElementById('rec-timer');
+  if (!recActive) {
+    recActive = true;
+    recSec = 0;
+    overlay.style.display = 'flex';
+    btn.classList.add('recording');
+    btn.innerHTML = '<div class="rec-pulse"></div> עצור הקלטה';
+    recInterval = setInterval(() => {
+      recSec++;
+      const m = Math.floor(recSec/60), s = recSec%60;
+      timer.textContent = m + ':' + String(s).padStart(2,'0');
+    }, 1000);
+  } else {
+    recActive = false;
+    clearInterval(recInterval);
+    overlay.style.display = 'none';
+    btn.classList.remove('recording');
+    btn.innerHTML = '<i class="ti ti-microphone" aria-hidden="true"></i> הקלט שאלה';
+    document.querySelector('#panel-q .q-textarea').value = '[הקלטה תומלל — 0:' + String(recSec).padStart(2,'0') + '] אבל מה לגבי השעון של פיילי?';
+  }
+}
+
+function selectChunk(idx) {
+  document.querySelectorAll('#panel-txt .chunk-item').forEach((el, i) => {
+    el.classList.toggle('active', i === idx);
+  });
+}
+</script>
